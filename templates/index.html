@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AgriVision AI | Plant Intelligence</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+</head>
+<body>
+<nav class="navbar">
+<a href="/" class="logo"><span class="logo-icon">✳</span> agri<span>vision.</span></a>
+<div class="nav-right">
+<span class="nav-status"><i></i> AI SYSTEM ACTIVE</span>
+<a href="#scanner" class="nav-link">TRY SCANNER ↗</a>
+</div>
+</nav>
+<main>
+<section class="hero">
+<div class="hero-content">
+<div class="eyebrow"><span>01</span> INTELLIGENCE FOR EVERY LEAF</div>
+<h1>Healthy crops.<br><span>Smarter</span><br>harvests.</h1>
+<p class="hero-description">Every leaf tells a story. Use artificial intelligence to identify possible crop diseases and understand the health of your plants.</p>
+<a href="#scanner" class="primary-link">Explore plant health <span>↓</span></a>
+<div class="hero-stats">
+<div><strong>15</strong><small>CONDITIONS</small></div>
+<div><strong>91.13%</strong><small>TEST ACCURACY*</small></div>
+<div><strong>AI</strong><small>POWERED</small></div>
+</div>
+<p class="accuracy-note">*Measured on our held-out test dataset.</p>
+</div>
+<div class="hero-art">
+<div class="art-circle"></div>
+<div class="art-label">NATURE × TECHNOLOGY</div>
+<div class="leaf-symbol">✳</div>
+<div class="art-bottom"><span>GROW WITH KNOWLEDGE</span><span>EST. 2026</span></div>
+</div>
+</section>
+<section class="scanner-section" id="scanner">
+<div class="section-heading">
+<div>
+<span class="section-number">02 / PLANT HEALTH SCANNER</span>
+<h2>Let's inspect<br>your <span>leaf.</span></h2>
+</div>
+<p>Upload a clear leaf photograph. Our trained model will analyse its visual patterns and predict one of 15 supported conditions.</p>
+</div>
+<div class="scanner-card">
+<div class="scanner-info">
+<span class="scanner-tag">✳ AI IMAGE ANALYSIS</span>
+<h3>Start your<br>plant check.</h3>
+<p>For better results, use a clear, well-lit image with the leaf visible.</p>
+<div class="supported">
+<span>SUPPORTED CROPS</span>
+<div class="crop-tags"><span>PEPPER</span><span>POTATO</span><span>TOMATO</span></div>
+</div>
+</div>
+<div class="upload-area">
+<form id="predictionForm" enctype="multipart/form-data">
+<label for="imageInput" class="drop-zone">
+<div class="upload-symbol">↑</div>
+<h3>Drop your leaf image here</h3>
+<p>or click to browse your device</p>
+<span class="file-note">JPG · JPEG · PNG · WEBP</span>
+<input type="file" name="image" id="imageInput" accept=".jpg,.jpeg,.png,.webp" required>
+</label>
+<img id="preview" class="preview" alt="Selected crop leaf preview">
+<button type="submit" class="analyze-btn" id="analyzeBtn">Analyse plant health <span>↗</span></button>
+</form>
+<div id="loading" class="loading-box" style="display:none;">
+<div class="loader"></div>
+<h3>Analysing your leaf...</h3>
+<p>AI is examining your crop image. Please wait.</p>
+</div>
+<div id="resultBox" class="result" style="display:none;">
+<span class="result-label">✓ ANALYSIS COMPLETE</span>
+<h3 id="prediction"></h3>
+<p>Prediction confidence: <strong id="confidence"></strong></p>
+<p class="result-note">This is an AI prediction, not a confirmed agricultural diagnosis.</p>
+</div>
+<p id="errorMessage" class="error" role="alert" style="display:none;"></p>
+</div>
+</div>
+</section>
+<section class="bottom-note">
+<span>GROW BETTER. KNOW BETTER.</span>
+<span>BUILT WITH AI & ♥ FOR AGRICULTURE</span>
+</section>
+</main>
+<footer class="footer">
+<a href="/" class="logo">✳ agrivision.</a>
+<p>Intelligent crop health detection · © 2026</p>
+</footer>
+<script>
+const input=document.getElementById("imageInput");
+const preview=document.getElementById("preview");
+const form=document.getElementById("predictionForm");
+const loading=document.getElementById("loading");
+const resultBox=document.getElementById("resultBox");
+const errorMessage=document.getElementById("errorMessage");
+const analyzeBtn=document.getElementById("analyzeBtn");
+input.addEventListener("change",function(){
+const file=this.files[0];
+resultBox.style.display="none";
+errorMessage.style.display="none";
+if(preview.dataset.url){
+URL.revokeObjectURL(preview.dataset.url);
+preview.dataset.url="";
+}
+if(file&&file.type.startsWith("image/")){
+const imageUrl=URL.createObjectURL(file);
+preview.src=imageUrl;
+preview.dataset.url=imageUrl;
+preview.style.display="block";
+}else{
+preview.removeAttribute("src");
+preview.style.display="none";
+}
+});
+form.addEventListener("submit",async function(event){
+event.preventDefault();
+const file=input.files[0];
+if(!file){
+errorMessage.textContent="Please select a leaf image first.";
+errorMessage.style.display="block";
+return;
+}
+if(!file.type.startsWith("image/")){
+errorMessage.textContent="Please select a valid image.";
+errorMessage.style.display="block";
+return;
+}
+if(file.size>5*1024*1024){
+errorMessage.textContent="Image is too large. Maximum size is 5 MB.";
+errorMessage.style.display="block";
+return;
+}
+const formData=new FormData(form);
+loading.style.display="flex";
+resultBox.style.display="none";
+errorMessage.style.display="none";
+analyzeBtn.disabled=true;
+analyzeBtn.innerHTML="Analysing...";
+try{
+const response=await fetch("/predict",{method:"POST",body:formData});
+const data=await response.json();
+if(!response.ok||!data.success){
+throw new Error(data.error||"Unable to analyse the image.");
+}
+document.getElementById("prediction").textContent=data.prediction;
+document.getElementById("confidence").textContent=data.confidence+"%";
+resultBox.style.display="block";
+resultBox.scrollIntoView({behavior:"smooth",block:"nearest"});
+}catch(error){
+errorMessage.textContent=error.message;
+errorMessage.style.display="block";
+}finally{
+loading.style.display="none";
+analyzeBtn.disabled=false;
+analyzeBtn.innerHTML='Analyse plant health <span>↗</span>';
+}
+});
+</script>
+</body>
+</html>
